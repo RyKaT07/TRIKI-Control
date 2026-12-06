@@ -506,7 +506,7 @@ class TrikiAppTests(unittest.TestCase):
         # reset-all collapses back to the built-ins, active Game (first-class
         # motion controls: turn-right -> right).
         self.assertEqual(reset_state["active_profile"], "Game")
-        self.assertEqual(reset_state["profiles"], ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(reset_state["profiles"], ["Game", "Music", "Mouse", "Slides", "Movie"])
         reset_actions = {a["gesture_label"]: a for a in reset_state["actions"]}
         self.assertEqual(reset_actions["turn-right"]["binding"]["key"], "right")
         session.switch_profile("Music")
@@ -761,7 +761,7 @@ class TrikiAppTests(unittest.TestCase):
         self.assertIn("Arena", created["profiles"])
         self.assertEqual(created["active_profile"], "Arena")
         self.assertEqual(switched["active_profile"], "Music")
-        self.assertEqual(reset_all["profiles"], ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(reset_all["profiles"], ["Game", "Music", "Mouse", "Slides", "Movie"])
 
     def test_handle_control_imports_profiles(self):
         session = AppSession(executor=ActionExecutor(key_emitter=NullKeyEmitter()))
@@ -802,7 +802,7 @@ class TrikiAppTests(unittest.TestCase):
         # first-class Motion/Game controls (nothing hidden, no legacy classifier
         # rows in Advanced).
         self.assertEqual(state["active_profile"], "Game")
-        self.assertEqual(state["profiles"], ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(state["profiles"], ["Game", "Music", "Mouse", "Slides", "Movie"])
         game_actions = {item["gesture_label"]: item for item in state["actions"]}
         self.assertEqual(set(game_actions), set(MOTION_LABELS))
         self.assertEqual(game_actions["turn-right"]["binding"]["key"], "right")
@@ -871,7 +871,7 @@ class TrikiAppTests(unittest.TestCase):
         # at BOTH the defaults source and a live default session so neither can drift.
         from triki_actions import default_profile_map
 
-        self.assertEqual(set(default_profile_map()), {"Game", "Music", "Mouse", "Slides"})
+        self.assertEqual(set(default_profile_map()), {"Game", "Music", "Mouse", "Slides", "Movie"})
         for banished in (
             "Default", "WASD Game", "Presentation", "Which Sausage, Mate?",
             "Doom", "Doom Motion", "Doom / Steering", "Experimental Pointer", "Media",
@@ -879,7 +879,7 @@ class TrikiAppTests(unittest.TestCase):
             self.assertNotIn(banished, default_profile_map())
 
         session = AppSession(executor=ActionExecutor(key_emitter=NullKeyEmitter()))
-        self.assertEqual(session.snapshot()["profiles"], ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(session.snapshot()["profiles"], ["Game", "Music", "Mouse", "Slides", "Movie"])
 
     def test_app_session_exposes_battery_state(self):
         session = AppSession(executor=ActionExecutor(key_emitter=NullKeyEmitter()))

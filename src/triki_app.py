@@ -2278,13 +2278,15 @@ def build_html() -> str:
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Game', desc: 'Tilt, twist, stamp' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Music', desc: 'Media keys' },
         'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Mouse', desc: 'Air pointer, button = click' },
-        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slides', desc: 'Click = next, double click = back' }
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slides', desc: 'Click = next, double click = back' },
+        'Movie': { emoji: '\\uD83C\\uDFAC', name: 'Movie', desc: 'Click = play/pause, twist = volume' }
       },
       pl: {
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Gra', desc: 'Przechył, obrót, stempel' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Muzyka', desc: 'Sterowanie muzyką' },
         'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Myszka', desc: 'Kursor z ruchu, przycisk = klik' },
-        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slajdy', desc: 'Klik = dalej, dwuklik = wstecz' }
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slajdy', desc: 'Klik = dalej, dwuklik = wstecz' },
+        'Movie': { emoji: '\\uD83C\\uDFAC', name: 'Film', desc: 'Klik = pauza, obrót = głośność' }
       }
     };
     function gameMetaFor(name) {

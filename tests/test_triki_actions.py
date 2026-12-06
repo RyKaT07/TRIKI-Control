@@ -63,7 +63,7 @@ class TrikiActionTests(unittest.TestCase):
     def test_builtin_profiles_game_music_and_mouse(self):
         profiles = default_profile_map()
 
-        self.assertEqual(list(profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(set(profiles.keys()), set(BUILTIN_PROFILE_NAMES))
         self.assertEqual(DEFAULT_PROFILE_NAME, "Game")
         # No legacy profile survives.
@@ -121,6 +121,12 @@ class TrikiActionTests(unittest.TestCase):
         self.assertEqual(slides["button"].key_name, "right")
         self.assertEqual(slides["button-hold"].key_name, "left")
         self.assertEqual(slides["button-double"].key_name, "left")
+        movie = profiles["Movie"]
+        self.assertEqual(set(movie), set(MOTION_LABELS))
+        self.assertEqual(movie["button"].key_name, "media-play-pause")
+        self.assertEqual(movie["turn-right"].key_name, "volume-up")
+        self.assertEqual(movie["stamp"].type, "disabled")
+        self.assertEqual(default_motion_settings_for_profile("Movie"), default_motion_settings_for_profile("Music"))
         self.assertEqual(slides["turn-left"].type, "disabled")
 
     def test_builtin_profiles_have_separate_motion_tuning_defaults(self):
@@ -142,7 +148,7 @@ class TrikiActionTests(unittest.TestCase):
         config = TrikiConfig().merged_with_defaults()
 
         self.assertEqual(config.active_profile, "Game")
-        self.assertEqual(list(config.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(config.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(config.engine, ENGINE_MOTION)
         self.assertEqual(config.actions["turn-right"].key_name, "right")
         self.assertIn("Game", config.profile_settings)
@@ -288,7 +294,7 @@ class TrikiActionTests(unittest.TestCase):
 
             loaded = load_config(path)
 
-        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertNotIn("shake", loaded.actions)
         self.assertEqual(loaded.actions["turn-right"].key_name, "right")
 
@@ -316,7 +322,7 @@ class TrikiActionTests(unittest.TestCase):
         self.assertEqual(raw["version"], CONFIG_VERSION)
         self.assertEqual(
             sorted(raw["profiles"].keys()),
-            ["Desktop", "Game", "Mouse", "Music", "My Doom", "Slides"],
+            ["Desktop", "Game", "Mouse", "Movie", "Music", "My Doom", "Slides"],
         )
         # All built-ins always exist.
         self.assertIn("Game", loaded.profiles)
@@ -361,7 +367,7 @@ class TrikiActionTests(unittest.TestCase):
 
             loaded = load_config(path)
 
-        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(loaded.active_profile, "Game")
         self.assertEqual(loaded.engine, ENGINE_MOTION)
         self.assertEqual(loaded.version, CONFIG_VERSION)
@@ -393,7 +399,7 @@ class TrikiActionTests(unittest.TestCase):
 
         self.assertEqual(loaded.active_profile, "Music")
         self.assertEqual(loaded.engine, ENGINE_MOTION)
-        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(loaded.actions, default_profile_map()["Music"])
 
     def test_v14_music_game_defaults_reset_to_media_defaults(self):
@@ -457,7 +463,7 @@ class TrikiActionTests(unittest.TestCase):
             }
         )
 
-        self.assertEqual(list(loaded.profiles), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(loaded.active_profile, "Mouse")
         self.assertNotIn("Myszka", loaded.profiles)
         # Pre-v21 twist-to-pointer rows are reset: Mouse is now the air pointer.
@@ -564,7 +570,7 @@ class TrikiActionTests(unittest.TestCase):
             loaded = load_config(path)
 
         self.assertEqual(loaded.active_profile, "Game")
-        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         # Fresh first-class Game defaults, not the stored legacy actions.
         self.assertEqual(loaded.actions["turn-right"].key_name, "right")
 
@@ -718,7 +724,7 @@ class LoadConfigResilienceTests(unittest.TestCase):
             self.assertFalse(backup.exists())
         # A valid (parseable) legacy config still loads without a backup, but the
         # collapse ships the fresh Game built-in (old custom rows are discarded).
-        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides"])
+        self.assertEqual(list(loaded.profiles.keys()), ["Game", "Music", "Mouse", "Slides", "Movie"])
         self.assertEqual(loaded.actions["turn-right"].key_name, "right")
 
     def test_from_dict_rejects_non_object_payload(self):
@@ -766,7 +772,7 @@ class ForwardCompatibleMigrationTests(unittest.TestCase):
             save_config(path, loaded)
             raw = json.loads(path.read_text(encoding="utf-8"))
 
-        self.assertEqual(sorted(loaded.profiles.keys()), ["Game", "Mouse", "Music", "Slides"])
+        self.assertEqual(sorted(loaded.profiles.keys()), ["Game", "Mouse", "Movie", "Music", "Slides"])
         self.assertEqual(loaded.active_profile, "Game")
         self.assertEqual(loaded.version, CONFIG_VERSION)
         self.assertEqual(raw["version"], CONFIG_VERSION)

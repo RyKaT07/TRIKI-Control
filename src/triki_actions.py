@@ -30,19 +30,22 @@ from triki_key_emitter import (
 _logger = logging.getLogger("triki")
 
 
-# The app ships four built-in profile slots: "Game" (the default), "Music", "Mouse"
-# and "Slides". Game and Music share the motion rows; Mouse and Slides are hand-held
-# and driven by the cap's button (Mouse adds the gyro air pointer).
+# The app ships five built-in profile slots: "Game" (the default), "Music", "Mouse",
+# "Slides" and "Movie". Game and Music share the motion rows; Mouse and Slides are
+# hand-held and driven by the cap's button (Mouse adds the gyro air pointer); Movie
+# mixes Music's volume twist with button playback controls.
 GAME_PROFILE_NAME = "Game"
 MUSIC_PROFILE_NAME = "Music"
 MOUSE_PROFILE_NAME = "Mouse"
 SLIDES_PROFILE_NAME = "Slides"
+MOVIE_PROFILE_NAME = "Movie"
 DEFAULT_PROFILE_NAME = GAME_PROFILE_NAME
 BUILTIN_PROFILE_NAMES = (
     GAME_PROFILE_NAME,
     MUSIC_PROFILE_NAME,
     MOUSE_PROFILE_NAME,
     SLIDES_PROFILE_NAME,
+    MOVIE_PROFILE_NAME,
 )
 # CONFIG_VERSION bumped 9->10 for the calibration-grounded control rebuild: the
 # "Game" profile gains the full 10-control MOTION_LABELS set (turn, the two tilt
@@ -64,8 +67,8 @@ BUILTIN_PROFILE_NAMES = (
 # 19->20: Mouse becomes a built-in profile. The former Polish custom-profile name
 # "Myszka" is folded into it so existing users keep their settings without seeing
 # a duplicate tile.
-# 20->21: the cap's button becomes two bindable rows on every profile, Slides joins
-# the built-ins, and Mouse becomes a gyro air pointer with button clicks (its old
+# 20->21: the cap's button becomes bindable rows on every profile, Slides and Movie
+# join the built-ins, and Mouse becomes a gyro air pointer with button clicks (its old
 # twist-to-pointer rows are reset so they do not double the pointer's x axis).
 CONFIG_VERSION = 21
 # Action-map compatibility is narrower than the whole config schema. Later schema
@@ -75,6 +78,7 @@ GAME_ACTION_OVERRIDE_VERSION = 14
 MUSIC_ACTION_OVERRIDE_VERSION = 15
 MOUSE_ACTION_OVERRIDE_VERSION = 21
 SLIDES_ACTION_OVERRIDE_VERSION = 21
+MOVIE_ACTION_OVERRIDE_VERSION = 21
 MAX_MACRO_DELAY_MS = 5000  # ceiling for a single macro delay step; legit macros use sub-second delays
 MIN_MOTION_TILT_THRESHOLD = 3.0
 MAX_MOTION_TILT_THRESHOLD = 30.0
@@ -266,6 +270,7 @@ def can_preserve_builtin_action_overrides(profile_name: str, version: int) -> bo
         MUSIC_PROFILE_NAME: MUSIC_ACTION_OVERRIDE_VERSION,
         MOUSE_PROFILE_NAME: MOUSE_ACTION_OVERRIDE_VERSION,
         SLIDES_PROFILE_NAME: SLIDES_ACTION_OVERRIDE_VERSION,
+        MOVIE_PROFILE_NAME: MOVIE_ACTION_OVERRIDE_VERSION,
     }.get(normalize_profile_name(profile_name))
     return minimum is not None and version >= minimum
 
@@ -343,7 +348,7 @@ class TrikiConfig:
 
     def merged_with_defaults(self) -> TrikiConfig:
         # Unconditional built-in collapse (runs regardless of stored version).
-        # The app ships exactly four built-ins, {Game, Music, Mouse, Slides}, which always
+        # The app ships exactly five built-ins, {Game, Music, Mouse, Slides, Movie}, which always
         # exist with their new defaults. The nine LEGACY built-ins (Default, WASD
         # Game, Doom, Doom Motion, Doom / Steering, Presentation, 'Which Sausage,
         # Mate?', Experimental Pointer, Media) are DROPPED by name -- the maintainer
@@ -618,6 +623,18 @@ def _slides_action_map() -> dict[str, ActionBinding]:
     return _button_only_map(button="right", button_double="left", button_hold="left")
 
 
+def _movie_action_map() -> dict[str, ActionBinding]:
+    # Cap lying on the armrest: twist is the volume knob and flipping it mutes, as in
+    # Music. The button plays/pauses; arrows seek in YouTube, Netflix, IINA, VLC.
+    actions = _music_action_map()
+    for label in ("go", "stamp", "scrub-straight"):
+        actions[label] = ActionBinding.disabled()
+    actions["button"] = ActionBinding.key("media-play-pause")
+    actions["button-double"] = ActionBinding.key("left")
+    actions["button-hold"] = ActionBinding.key("right")
+    return actions
+
+
 def air_mouse_for_profile(profile_name: str) -> bool:
     """Whether the gyro drives the pointer directly while this profile is active."""
     return normalize_profile_name(profile_name) == MOUSE_PROFILE_NAME
@@ -633,6 +650,7 @@ def default_profile_map() -> dict[str, dict[str, ActionBinding]]:
         MUSIC_PROFILE_NAME: _music_action_map(),
         MOUSE_PROFILE_NAME: _mouse_action_map(),
         SLIDES_PROFILE_NAME: _slides_action_map(),
+        MOVIE_PROFILE_NAME: _movie_action_map(),
     }
 
 
@@ -643,7 +661,7 @@ def default_actions_for_profile(profile_name: str) -> dict[str, ActionBinding]:
 
 def default_motion_settings_for_profile(profile_name: str) -> MotionProfileSettings:
     normalized = normalize_profile_name(profile_name)
-    if normalized == MUSIC_PROFILE_NAME:
+    if normalized in (MUSIC_PROFILE_NAME, MOVIE_PROFILE_NAME):
         return MotionProfileSettings(
             turn_threshold=DEFAULT_MUSIC_TURN_THRESHOLD,
             turn_sensitivity=DEFAULT_MUSIC_TURN_SENSITIVITY,
@@ -768,7 +786,7 @@ _LEGACY_BUILTIN_NAMES = frozenset(
 
 
 def remap_legacy_profile_name(name: Any) -> str:
-    """Map any stored/active profile name into {Game, Music, Mouse, Slides}. A name that is
+    """Map any stored/active profile name into {Game, Music, Mouse, Slides, Movie}. A name that is
     already a built-in is returned as-is; 'Media' (case-insensitive) -> Music;
     everything else -> Game."""
     normalized = normalize_profile_name(str(name)) if name is not None else DEFAULT_PROFILE_NAME
@@ -836,4 +854,5 @@ def save_config(path: Path, config: TrikiConfig) -> None:
 assert set(_game_action_map()) == set(MOTION_LABELS)
 assert set(_music_action_map()) == set(MOTION_LABELS)
 assert set(_slides_action_map()) == set(MOTION_LABELS)
+assert set(_movie_action_map()) == set(MOTION_LABELS)
 assert set(_classifier_default_map()) == set(GESTURE_LABELS)

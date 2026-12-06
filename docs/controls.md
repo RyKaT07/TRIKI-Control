@@ -1,6 +1,6 @@
 # Controls & play guide
 
-TRIKI Control ships four built-in profile slots. **Game** is the default, rotation-invariant scheme tuned for shooters. **Music** keeps the same controls with media-key defaults. **Mouse** is a hand-held gyro air pointer and **Slides** a presentation clicker, both driven by the cap's button. **Advanced > Action Mapping** shows one consistent table for every profile.
+TRIKI Control ships five built-in profile slots. **Game** is the default, rotation-invariant scheme tuned for shooters. **Music** keeps the same controls with media-key defaults. **Mouse** is a hand-held gyro air pointer and **Slides** a presentation clicker, both driven by the cap's button. **Movie** controls video playback. **Advanced > Action Mapping** shows one consistent table for every profile.
 
 ## Game profile (the tank scheme)
 
@@ -41,6 +41,8 @@ Every profile also lists three button rows: `button` (a short press, sent on rel
 For the **Mouse** profile, the gyro drives the pointer directly. Hold the cap on its edge like a coin with the button toward you and the back face toward the screen: yaw moves the cursor left/right in any grip, pitch moves it up/down only in this edge grip (lying flat, only the sideways axis remains). `button` is a left click, `button-hold` a right click, and the pointer freezes while the button is down. **Mouse speed** sets the gain; motion rows start unbound because an upright cap reads as a permanent tilt.
 
 For the **Slides** profile, `button` sends Right arrow, and `button-double` and `button-hold` both send Left arrow; motion rows start unbound.
+
+For the **Movie** profile, `button` is media play/pause, `button-double` sends Left arrow (seek back) and `button-hold` Right arrow (seek forward). Twisting and flipping keep the Music volume and mute bindings and tuning; tilt, stamp and slide start unbound.
 
 ## A note on "more axes"
 

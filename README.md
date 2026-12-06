@@ -38,7 +38,7 @@ No drivers, no account. One pairing button, a few profiles to tweak, and the cap
 
 The cap is a smooth, round disc with a 6-axis motion sensor (a gyroscope and an accelerometer) and a Bluetooth radio. It has one button, no marked front, and no magnetometer, so it genuinely does not know which way it is pointing. TRIKI Control takes the raw motion stream, figures out *what you are doing with it* (twisting? tilting? tapping it on the desk?), and fires a key for each move.
 
-Out of the box the desktop app ships with four ready profile slots: **Game**, **Music**, **Mouse**, and **Slides**. Game and Music use the tank-style motion controls with game keys and media keys. Mouse turns the cap into a hand-held air pointer with the button as the click, and Slides flips presentation slides with the button. The Advanced panel lets you remap every move to a key, media key, mouse button, mouse movement, or short macro.
+Out of the box the desktop app ships with five ready profile slots: **Game**, **Music**, **Mouse**, **Slides**, and **Movie**. Game and Music use the tank-style motion controls with game keys and media keys. Mouse turns the cap into a hand-held air pointer with the button as the click, Slides flips presentation slides with the button, and Movie controls video playback. The Advanced panel lets you remap every move to a key, media key, mouse button, mouse movement, or short macro.
 
 ## Controls
 
@@ -106,6 +106,7 @@ See [Building from source](#building-from-source) if you would rather run the co
 - **Music** is a second built-in profile slot with the same controls as Game, but its default mappings are media controls: volume down/up, previous/next track, mute, and play/pause. Volume twists are sent as repeated media-key taps, so holding a twist behaves more like a volume knob.
 - **Mouse** is a gyro air pointer. Hold the cap on its edge like a coin, button toward you: swing it left/right and up/down to move the cursor. A short press is a left click, holding the button past half a second is a right click. The pointer freezes while the button is down so the squeeze does not drag it. Lying flat on the desk, twisting it still moves the cursor sideways.
 - **Slides** is for presenting: a press sends Right arrow (next slide), a quick double press or a hold sends Left arrow (previous). Motion is ignored, so gesturing with the cap in hand changes nothing.
+- **Movie** is for watching: the button plays/pauses (system media key), a double press seeks back and a hold seeks forward (arrow keys, so the player needs focus). With the cap lying on the armrest, twisting it changes the volume and flipping it over mutes.
 
 Profiles can be selected, edited, exported, imported, reset one at a time, or reset as a whole set. Bindings accept single keys (`w`, `left`, `enter`, `space`, `=`), media keys (`volume-up`, `media-play-pause`), mouse buttons and directions (`mouse-left-button`, `mouse-move-up`), and short macros (`left, 100ms, enter`). Mouse movement speed is saved separately for each profile.
 
