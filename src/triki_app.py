@@ -21,6 +21,7 @@ from triki_actions import (
     ActionExecutor,
     ENGINE_MOTION,
     TrikiConfig,
+    air_mouse_for_profile,
     default_actions_for_profile,
     default_motion_settings_for_profile,
     engine_for_profile,
@@ -79,6 +80,24 @@ APP_ICON_TRAY_ASSET = Path("assets") / "triki-control-icon-tray.png"
 MOUSE_AXIS_RELEASE_RATIO = 0.69
 MOUSE_AXIS_FULL_SPEED_MULTIPLIER = 3.0
 MOUSE_AXIS_GESTURES = frozenset({TURN_LEFT_LABEL, TURN_RIGHT_LABEL})
+# Air pointer, raw gyro units (2000 dps range, ~14.3 per dps) per sample at ~52 Hz.
+# Below the deadzone hand tremor is ignored; up to the ramp rate the gain grows
+# linearly (fine aiming), above it the response is linear. At the default mouse
+# speed of 12 a fast sweep moves roughly 40 px per degree.
+AIR_MOUSE_DEADZONE = 30.0
+AIR_MOUSE_RAMP_RATE = 430.0
+AIR_MOUSE_UNITS_PER_PIXEL = 230.0
+
+
+def air_pointer_step(rate_x: float, rate_y: float, mouse_speed: float) -> tuple[float, float]:
+    """Turn one sample's gyro pointer rate into a fractional pixel delta."""
+    magnitude = (rate_x * rate_x + rate_y * rate_y) ** 0.5
+    effective = magnitude - AIR_MOUSE_DEADZONE
+    if effective <= 0.0:
+        return 0.0, 0.0
+    gain = min(1.0, effective / AIR_MOUSE_RAMP_RATE) * mouse_speed / AIR_MOUSE_UNITS_PER_PIXEL
+    scale = gain * effective / magnitude
+    return rate_x * scale, rate_y * scale
 
 
 def mouse_axis_strength(prediction, turn_threshold: float) -> float:
@@ -543,6 +562,18 @@ class AppSession:
             self._sample_count += 1
             return {"type": "sample", "sample_count": self._sample_count}
 
+    def move_air_pointer(self, rate_x: float, rate_y: float) -> None:
+        with self._lock:
+            if not self.config.output_enabled:
+                return
+            speed = self._active_motion_settings_locked().mouse_speed
+        dx, dy = air_pointer_step(rate_x, rate_y, speed)
+        mover = getattr(self.executor.key_emitter, "move_pointer_by", None)
+        if mover is None or (dx == 0.0 and dy == 0.0):
+            return
+        with contextlib.suppress(Exception):
+            mover(dx, dy)
+
     def record_prediction(self, elapsed_seconds: float, prediction) -> dict:
         gesture_label = normalize_gesture_label(prediction.label)
         with self._lock:
@@ -685,6 +716,8 @@ def display_name_for_label(control_label: str) -> str:
         "stamp": "Stamp (fire)",
         "flip": "Flip = Shift (run)",
         "scrub-straight": "Scrub slide (use/door)",
+        "button": "Button press",
+        "button-hold": "Button hold",
         # Legacy discrete classifier gestures (kept as defensive fallbacks).
         "rotate-cw": "Twist Right",
         "rotate-ccw": "Twist Left",
@@ -2243,12 +2276,14 @@ def build_html() -> str:
       en: {
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Game', desc: 'Tilt, twist, stamp' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Music', desc: 'Media keys' },
-        'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Mouse', desc: 'Twist = pointer' }
+        'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Mouse', desc: 'Air pointer, button = click' },
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slides', desc: 'Button = next, hold = back' }
       },
       pl: {
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Gra', desc: 'Przechył, obrót, stempel' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Muzyka', desc: 'Sterowanie muzyką' },
-        'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Myszka', desc: 'Obrót = kursor' }
+        'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Myszka', desc: 'Kursor z ruchu, przycisk = klik' },
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slajdy', desc: 'Przycisk = dalej, przytrzymaj = wstecz' }
       }
     };
     function gameMetaFor(name) {
@@ -2266,6 +2301,8 @@ def build_html() -> str:
       'stamp': 'STAMP!',
       'flip': 'FLIP!',
       'scrub-straight': 'SLIDE!',
+      'button': 'CLICK!',
+      'button-hold': 'HOLD!',
       // Discrete (Music)
       'rotate-cw': 'TURN RIGHT!',
       'rotate-ccw': 'TURN LEFT!',
@@ -2283,6 +2320,8 @@ def build_html() -> str:
       'stamp': 'var(--gold)',
       'flip': 'var(--red)',
       'scrub-straight': 'var(--lime)',
+      'button': 'var(--cyan)',
+      'button-hold': 'var(--violet)',
       // Discrete (Music)
       'rotate-cw': 'var(--magenta)',
       'rotate-ccw': 'var(--violet)',
@@ -2301,6 +2340,7 @@ def build_html() -> str:
         'go': 'Naprzód (przechył)',
         'stamp': 'Stempel (strzał)', 'flip': 'Do góry dnem = Shift (bieg)',
         'scrub-straight': 'Przesuw po stole (użyj/drzwi)',
+        'button': 'Przycisk (krótko)', 'button-hold': 'Przycisk (przytrzymanie)',
         'rotate-cw': 'Obrót w prawo', 'rotate-ccw': 'Obrót w lewo',
         'scrub-cw': 'Mieszanie w prawo', 'scrub-ccw': 'Mieszanie w lewo',
         'back-forth': 'Potrząśnięcie', 'lift': 'Stempel', 'flip-over': 'Obrót kapsla'
@@ -2310,6 +2350,7 @@ def build_html() -> str:
         'go': 'Go forward (tilt)',
         'stamp': 'Stamp (fire)', 'flip': 'Flip upside down = Shift (run)',
         'scrub-straight': 'Scrub slide (use/door)',
+        'button': 'Button (press)', 'button-hold': 'Button (hold)',
         'rotate-cw': 'Twist right', 'rotate-ccw': 'Twist left',
         'scrub-cw': 'Stir right', 'scrub-ccw': 'Stir left',
         'back-forth': 'Shake', 'lift': 'Stamp', 'flip-over': 'Flip'
@@ -3329,7 +3370,10 @@ class ProfileEngineRouter:
             # the now-active engine clean so its neutral/window is never stale.
             active.reset()
             self._last_engine = engine_name
-        return active.add_sample(elapsed_seconds, sample)
+        result = active.add_sample(elapsed_seconds, sample)
+        if active is self.motion and air_mouse_for_profile(self._session.config.active_profile):
+            self._session.move_air_pointer(*self.motion.pointer_rate)
+        return result
 
     def reset(self) -> None:
         self.motion.reset()

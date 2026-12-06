@@ -30,6 +30,8 @@ GESTURE_LABELS = (
 #                                 (There is only ONE scrub: a round 6-axis cap cannot
 #                                 reliably tell a circle from a line, so the old
 #                                 scrub-circular was dropped -- both collapse here.)
+#   button                        short press of the cap's button (fires on release)
+#   button-hold                   button held past ~0.5 s (fires once while held)
 MOTION_LABELS = (
     "turn-left",
     "turn-right",
@@ -37,6 +39,8 @@ MOTION_LABELS = (
     "stamp",
     "flip",
     "scrub-straight",
+    "button",
+    "button-hold",
 )
 
 # Every known control label across both the current Motion engine and the legacy

@@ -36,9 +36,9 @@ No drivers, no account. One pairing button, a few profiles to tweak, and the cap
 
 ## The 30-second pitch
 
-The cap is a smooth, round disc with a 6-axis motion sensor (a gyroscope and an accelerometer) and a Bluetooth radio. It has no buttons, no marked front, and no magnetometer, so it genuinely does not know which way it is pointing. TRIKI Control takes the raw motion stream, figures out *what you are doing with it* (twisting? tilting? tapping it on the desk?), and fires a key for each move.
+The cap is a smooth, round disc with a 6-axis motion sensor (a gyroscope and an accelerometer) and a Bluetooth radio. It has one button, no marked front, and no magnetometer, so it genuinely does not know which way it is pointing. TRIKI Control takes the raw motion stream, figures out *what you are doing with it* (twisting? tilting? tapping it on the desk?), and fires a key for each move.
 
-Out of the box the desktop app ships with three ready profile slots: **Game**, **Music**, and **Mouse**. All three use the same tank-style motion controls; Game defaults to game keys, Music to media keys, and Mouse maps left/right twists to continuous pointer movement. The Advanced panel lets you remap every move to a key, media key, mouse button, mouse movement, or short macro.
+Out of the box the desktop app ships with four ready profile slots: **Game**, **Music**, **Mouse**, and **Slides**. Game and Music use the tank-style motion controls with game keys and media keys. Mouse turns the cap into a hand-held air pointer with the button as the click, and Slides flips presentation slides with the button. The Advanced panel lets you remap every move to a key, media key, mouse button, mouse movement, or short macro.
 
 ## Controls
 
@@ -104,7 +104,8 @@ See [Building from source](#building-from-source) if you would rather run the co
 
 - **Game** is the tank scheme above, run by the body-frame motion engine. This is the one built and tuned for actually playing through Doom.
 - **Music** is a second built-in profile slot with the same controls as Game, but its default mappings are media controls: volume down/up, previous/next track, mute, and play/pause. Volume twists are sent as repeated media-key taps, so holding a twist behaves more like a volume knob.
-- **Mouse** keeps the Game controls but maps left/right twists to continuous cursor movement by default. Slow twists make small adjustments and faster twists move the pointer faster.
+- **Mouse** is a gyro air pointer. Hold the cap on its edge like a coin, button toward you: swing it left/right and up/down to move the cursor. A short press is a left click, holding the button past half a second is a right click. The pointer freezes while the button is down so the squeeze does not drag it. Lying flat on the desk, twisting it still moves the cursor sideways.
+- **Slides** is for presenting: a short press sends Right arrow (next slide), a held press sends Left arrow (previous). Motion is ignored, so gesturing with the cap in hand changes nothing.
 
 Profiles can be selected, edited, exported, imported, reset one at a time, or reset as a whole set. Bindings accept single keys (`w`, `left`, `enter`, `space`, `=`), media keys (`volume-up`, `media-play-pause`), mouse buttons and directions (`mouse-left-button`, `mouse-move-up`), and short macros (`left, 100ms, enter`). Mouse movement speed is saved separately for each profile.
 

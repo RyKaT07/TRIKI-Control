@@ -62,6 +62,10 @@ GO_LABEL = "go"                       # tilt the cap any way -> go forward (thro
 STAMP_LABEL = "stamp"
 FLIP_LABEL = "flip"
 SCRUB_STRAIGHT_LABEL = "scrub-straight"
+BUTTON_LABEL = "button"
+BUTTON_HOLD_LABEL = "button-hold"
+# Byte 1 of a motion frame: bit 0 is the cap's button (1 = pressed).
+BUTTON_BIT = 0x01
 # scrub-circular was dropped (a round 6-axis cap can't reliably tell a circle from a
 # line). The constant is kept ONLY so old aliases/configs that reference it still
 # import; it is never emitted and is not a MOTION_LABEL.
@@ -89,6 +93,7 @@ STAMP_CLASSIFIER_LABEL = "lift"
 assert {
     TURN_LEFT_LABEL, TURN_RIGHT_LABEL, GO_LABEL,
     STAMP_LABEL, FLIP_LABEL, SCRUB_STRAIGHT_LABEL,
+    BUTTON_LABEL, BUTTON_HOLD_LABEL,
 }.issubset(set(MOTION_LABELS))
 
 
@@ -230,6 +235,11 @@ class MotionControlEngine:
         invert_fwd: bool = False,
         invert_strafe: bool = False,
         swap_tilt_axes: bool = False,
+        button_hold_seconds: float = 0.5,
+        # Air pointer: stays still while the button is down and briefly after, so the
+        # squeeze that clicks does not drag the cursor off its target.
+        pointer_click_freeze_seconds: float = 0.15,
+        pointer_invert_y: bool = False,
         fire_enabled: bool = True,
         observer: Callable[[dict], None] | None = None,
     ) -> None:
@@ -273,6 +283,9 @@ class MotionControlEngine:
         self.accel_max = accel_max
         self.gravity_units = gravity_units
         self.invert_turn = invert_turn
+        self.button_hold_seconds = button_hold_seconds
+        self.pointer_click_freeze_seconds = pointer_click_freeze_seconds
+        self.pointer_invert_y = pointer_invert_y
         self.invert_fwd = invert_fwd
         self.invert_strafe = invert_strafe
         self.swap_tilt_axes = swap_tilt_axes
@@ -370,6 +383,12 @@ class MotionControlEngine:
         self._last_twist = 0.0
         self._last_fire = False
         self._last_direction = "idle"
+        self._button_down_t: float | None = None
+        self._button_up_t: float | None = None
+        self._button_hold_sent = False
+        self._button_pending: str | None = None
+        # Air-pointer rate in screen terms (+x right, +y down), bias-removed raw gyro.
+        self.pointer_rate = (0.0, 0.0)
 
     def reset(self) -> None:
         # PRESERVE a good calibration across a reset so a BLE RECONNECT doesn't re-pay
@@ -483,6 +502,9 @@ class MotionControlEngine:
         v = sample.values
         gyro = (float(v[0]), float(v[1]), float(v[2]))
         acc = (float(v[3]), float(v[4]), float(v[5]))
+        # Tracked before the glitch guard so a dropped frame cannot lose an edge; the
+        # resulting label is emitted on the next good sample.
+        self._track_button(elapsed_seconds, bool(sample.packet_id & BUTTON_BIT))
 
         # ---- GLITCH GUARD: drop corrupt/dropped BLE packets (|accel| not near
         # gravity). Skip ENTIRELY -- don't seed/update gravity/neutral/bias and emit
@@ -490,6 +512,7 @@ class MotionControlEngine:
         # the running estimates. ----
         acc_mag = _vnorm(acc)
         if acc_mag < self.accel_min or acc_mag > self.accel_max:
+            self.pointer_rate = (0.0, 0.0)
             return None
 
         if self._g is None:
@@ -529,6 +552,7 @@ class MotionControlEngine:
         vert = abs(abs(_vdot(acc, g_hat)) - self.gravity_units)
         # TWIST about the vertical (gravity) axis, bias-removed.
         twist = _vdot(gyro_corr, g_hat)
+        self.pointer_rate = self._pointer_rate(elapsed_seconds, gyro_corr, g_hat, twist)
 
         # The cap's horizontal MOTION signal: the RAW accel deviation from the rest
         # pose in the d/e plane. This is INSTANTANEOUS (no EMA lag -> responsive,
@@ -638,6 +662,9 @@ class MotionControlEngine:
         self._last_direction = intent
 
         features = self._build_features(tilt_deg, twist, spin, accdev, rh_mag, rh_d, rh_e)
+        if self._button_pending is not None:
+            label, reason = self._button_pending, "cap button"
+            self._button_pending = None
         result = None
         if label is not None:
             result = GesturePrediction(label=label, confidence=1.0, reason=reason, features=features)
@@ -664,6 +691,35 @@ class MotionControlEngine:
                 pass
 
         return result
+
+    def _track_button(self, t: float, pressed: bool) -> None:
+        if pressed:
+            if self._button_down_t is None:
+                self._button_down_t = t
+                self._button_hold_sent = False
+            elif not self._button_hold_sent and t - self._button_down_t >= self.button_hold_seconds:
+                self._button_hold_sent = True
+                self._button_pending = BUTTON_HOLD_LABEL
+        elif self._button_down_t is not None:
+            if not self._button_hold_sent:
+                self._button_pending = BUTTON_LABEL
+            self._button_down_t = None
+            self._button_up_t = t
+
+    def _pointer_rate(self, t: float, gyro_corr, up, twist: float):
+        """Yaw about gravity drives x in any grip. Pitch drives y when the cap is held
+        on its edge with the back face toward the screen (body +z is the pointing
+        axis); it fades to zero as the cap lies flat, leaving twist-only x."""
+        if self._button_down_t is not None or (
+            self._button_up_t is not None
+            and t - self._button_up_t < self.pointer_click_freeze_seconds
+        ):
+            return (0.0, 0.0)
+        right = (-up[1], up[0], 0.0)  # +z x up
+        pitch = _vdot(gyro_corr, right)
+        if self.pointer_invert_y:
+            pitch = -pitch
+        return (-twist, -pitch)
 
     def _candidate(self, twist, spin, rh_mag, tilted, accdev):
         """The raw control this ONE sample looks like, with TURN given PRIORITY.

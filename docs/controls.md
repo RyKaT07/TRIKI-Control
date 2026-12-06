@@ -1,6 +1,6 @@
 # Controls & play guide
 
-TRIKI Control ships three built-in profile slots. **Game** is the default, rotation-invariant scheme tuned for shooters. **Music** keeps the same controls with media-key defaults. **Mouse** maps left/right turns to continuous pointer movement. **Advanced > Action Mapping** shows one consistent table for every profile.
+TRIKI Control ships four built-in profile slots. **Game** is the default, rotation-invariant scheme tuned for shooters. **Music** keeps the same controls with media-key defaults. **Mouse** is a hand-held gyro air pointer and **Slides** a presentation clicker, both driven by the cap's button. **Advanced > Action Mapping** shows one consistent table for every profile.
 
 ## Game profile (the tank scheme)
 
@@ -36,7 +36,11 @@ Every row in **Action Mapping** can be rebound to any key, media key, left/right
 
 For the **Music** profile, those same rows default to media controls: `turn-left` lowers volume, `turn-right` raises volume, `go` goes to the previous track, `stamp` toggles play/pause, `flip` mutes, and `scrub-straight` skips to the next track. Volume up/down repeat while the twist is held, so a held twist acts more like a knob than a single click.
 
-For the **Mouse** profile, left/right turns default to `mouse-move-left` and `mouse-move-right`. Continuous mouse axis is enabled, so pointer speed follows twist speed; every other row starts from the Game defaults and remains editable.
+Every profile also lists two button rows: `button` (a short press, sent on release) and `button-hold` (the button held past 0.5 s, sent once while still held).
+
+For the **Mouse** profile, the gyro drives the pointer directly. Hold the cap on its edge like a coin with the button toward you and the back face toward the screen: yaw moves the cursor left/right in any grip, pitch moves it up/down only in this edge grip (lying flat, only the sideways axis remains). `button` is a left click, `button-hold` a right click, and the pointer freezes while the button is down. **Mouse speed** sets the gain; motion rows start unbound because an upright cap reads as a permanent tilt.
+
+For the **Slides** profile, `button` sends Right arrow and `button-hold` sends Left arrow; motion rows start unbound.
 
 ## A note on "more axes"
 

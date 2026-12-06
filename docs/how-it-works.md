@@ -6,7 +6,7 @@ This is the long answer to the question everyone asks first: *"why can't I just 
 
 The cap streams a **6-axis IMU** over a Nordic-UART Bluetooth service: three channels of **gyroscope** (angular rate, how fast it is spinning around each axis) and three channels of **accelerometer** (the force on it, gravity plus whatever you are doing to it). At rest, lying flat, gravity reads roughly `(24, 0, -2050)` in raw units, with the heavy `-2050` being "down".
 
-That is it. Two sensors. There is **no magnetometer** (no compass), no marked front, no buttons. The cap is a featureless round disc.
+That is it. Two sensors. There is **no magnetometer** (no compass), no marked front, and one button. The cap is a featureless round disc.
 
 ## The unobservable degree of freedom
 

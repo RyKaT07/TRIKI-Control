@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Read the cap's button from the motion stream and exposed it as two bindable rows on every profile: short press and hold.
+- Turned the Mouse profile into a hand-held gyro air pointer with button clicks; its old twist-to-pointer rows are reset once.
+- Added Slides as a built-in profile: button for the next slide, hold for the previous one.
+
 ## 1.2.0
 
 - Added the native Android controller: BLE cap connection, background foreground-service operation, configurable touch/joystick/scroll mappings, and accessibility gestures without root.

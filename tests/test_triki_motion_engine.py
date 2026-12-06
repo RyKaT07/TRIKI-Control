@@ -1023,5 +1023,59 @@ class CyclingNoDirectionalMoveTests(unittest.TestCase):
         )
 
 
+class ButtonAndAirPointerTests(unittest.TestCase):
+    RATE = 52.0
+
+    def _feed(self, engine, n, *, t0=0.0, gyro=(0.0, 0.0, 0.0), acc=(0.0, 0.0, -G), button=False):
+        labels = []
+        for i in range(n):
+            sample = MotionSample(packet_id=1 if button else 0, values=(*gyro, *acc))
+            result = engine.add_sample(t0 + i / self.RATE, sample)
+            if result is not None and result.label.startswith("button"):
+                labels.append(result.label)
+        return labels, t0 + n / self.RATE
+
+    def test_short_press_fires_on_release_and_long_press_fires_hold_once(self):
+        engine = MotionControlEngine()
+        _, t = self._feed(engine, 10)
+        down, t = self._feed(engine, 5, t0=t, button=True)
+        up, t = self._feed(engine, 3, t0=t)
+        self.assertEqual((down, up), ([], ["button"]))
+
+        held, t = self._feed(engine, 52, t0=t, button=True)
+        up, t = self._feed(engine, 3, t0=t)
+        self.assertEqual((held, up), (["button-hold"], []))
+
+    def test_pointer_follows_yaw_and_pitch_when_held_on_edge(self):
+        # On edge, back face (+z) toward the screen: up is body +x, right is +z x up = +y.
+        edge = (G, 0.0, 0.0)
+        engine = MotionControlEngine()
+        self._feed(engine, 10, acc=edge)
+        self._feed(engine, 1, t0=1.0, gyro=(500.0, 0.0, 0.0), acc=edge)
+        rx, ry = engine.pointer_rate
+        self.assertLess(rx, -400.0)       # left yaw -> cursor left
+        self.assertAlmostEqual(ry, 0.0, delta=50.0)
+        self._feed(engine, 1, t0=1.1, gyro=(0.0, 500.0, 0.0), acc=edge)
+        rx, ry = engine.pointer_rate
+        self.assertLess(ry, -400.0)       # nose up -> cursor up
+        self.assertAlmostEqual(rx, 0.0, delta=50.0)
+
+    def test_pointer_freezes_while_button_is_down(self):
+        engine = MotionControlEngine()
+        self._feed(engine, 10)
+        self._feed(engine, 1, t0=1.0, gyro=(0.0, 0.0, 800.0), button=True)
+        self.assertEqual(engine.pointer_rate, (0.0, 0.0))
+
+    def test_fractional_pointer_moves_carry_the_remainder(self):
+        moves = []
+        base = NullKeyEmitter()
+        base.move_pointer = lambda dx, dy: moves.append((dx, dy))
+        emitter = HoldKeyEmitter(base)
+        for _ in range(4):
+            emitter.move_pointer_by(0.4, -0.6)
+        # 4 x (0.4, -0.6) = (1.6, -2.4): whole pixels are sent, the rest is carried.
+        self.assertEqual((sum(m[0] for m in moves), sum(m[1] for m in moves)), (1, -2))
+
+
 if __name__ == "__main__":
     unittest.main()

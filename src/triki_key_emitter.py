@@ -1123,6 +1123,17 @@ class HoldKeyEmitter:
             self._base.move_pointer(dx, dy)
             self._notify("move-axis", key, dx=dx, dy=dy, strength=round(strength, 4))
 
+    def move_pointer_by(self, dx: float, dy: float) -> None:
+        """Move by fractional pixels, carrying the remainder so slow motion still moves."""
+        with self._cond:
+            fx = self._mouse_axis_remainders.get("air-x", 0.0) + dx
+            fy = self._mouse_axis_remainders.get("air-y", 0.0) + dy
+            ix, iy = int(fx), int(fy)
+            self._mouse_axis_remainders["air-x"] = fx - ix
+            self._mouse_axis_remainders["air-y"] = fy - iy
+            if ix or iy:
+                self._base.move_pointer(ix, iy)
+
     def press_key(self, key_name: str) -> None:
         key = normalize_key_name(key_name)
         with self._cond:
