@@ -580,6 +580,7 @@ def _game_action_map() -> dict[str, ActionBinding]:
         "scrub-straight": ActionBinding.key("space"),
         "button": ActionBinding.disabled(),
         "button-hold": ActionBinding.disabled(),
+        "button-double": ActionBinding.disabled(),
     }
 
 
@@ -595,25 +596,26 @@ def _music_action_map() -> dict[str, ActionBinding]:
         "scrub-straight": ActionBinding.key("media-next"),
         "button": ActionBinding.disabled(),
         "button-hold": ActionBinding.disabled(),
+        "button-double": ActionBinding.disabled(),
     }
 
 
-def _button_only_map(press: str, hold: str) -> dict[str, ActionBinding]:
+def _button_only_map(**buttons: str) -> dict[str, ActionBinding]:
     # Hand-held profiles: motion rows stay unbound because holding the cap upright
     # reads as a permanent tilt, which would otherwise spam the Game keys.
     actions = {label: ActionBinding.disabled() for label in MOTION_LABELS}
-    actions["button"] = ActionBinding.key(press)
-    actions["button-hold"] = ActionBinding.key(hold)
+    for name, key in buttons.items():
+        actions[name.replace("_", "-")] = ActionBinding.key(key)
     return actions
 
 
 def _mouse_action_map() -> dict[str, ActionBinding]:
     # The pointer itself comes from the air-mouse path, not from these rows.
-    return _button_only_map("mouse-left-button", "mouse-right-button")
+    return _button_only_map(button="mouse-left-button", button_hold="mouse-right-button")
 
 
 def _slides_action_map() -> dict[str, ActionBinding]:
-    return _button_only_map("right", "left")
+    return _button_only_map(button="right", button_double="left", button_hold="left")
 
 
 def air_mouse_for_profile(profile_name: str) -> bool:

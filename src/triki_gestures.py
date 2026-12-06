@@ -32,6 +32,8 @@ GESTURE_LABELS = (
 #                                 scrub-circular was dropped -- both collapse here.)
 #   button                        short press of the cap's button (fires on release)
 #   button-hold                   button held past ~0.5 s (fires once while held)
+#   button-double                 two quick presses; while bound, a single press
+#                                 waits out the double-press window before firing
 MOTION_LABELS = (
     "turn-left",
     "turn-right",
@@ -41,6 +43,7 @@ MOTION_LABELS = (
     "scrub-straight",
     "button",
     "button-hold",
+    "button-double",
 )
 
 # Every known control label across both the current Motion engine and the legacy

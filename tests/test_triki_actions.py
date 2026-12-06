@@ -120,6 +120,7 @@ class TrikiActionTests(unittest.TestCase):
         self.assertEqual(set(slides), set(MOTION_LABELS))
         self.assertEqual(slides["button"].key_name, "right")
         self.assertEqual(slides["button-hold"].key_name, "left")
+        self.assertEqual(slides["button-double"].key_name, "left")
         self.assertEqual(slides["turn-left"].type, "disabled")
 
     def test_builtin_profiles_have_separate_motion_tuning_defaults(self):

@@ -64,6 +64,7 @@ FLIP_LABEL = "flip"
 SCRUB_STRAIGHT_LABEL = "scrub-straight"
 BUTTON_LABEL = "button"
 BUTTON_HOLD_LABEL = "button-hold"
+BUTTON_DOUBLE_LABEL = "button-double"
 # Byte 1 of a motion frame: bit 0 is the cap's button (1 = pressed).
 BUTTON_BIT = 0x01
 # scrub-circular was dropped (a round 6-axis cap can't reliably tell a circle from a
@@ -93,7 +94,7 @@ STAMP_CLASSIFIER_LABEL = "lift"
 assert {
     TURN_LEFT_LABEL, TURN_RIGHT_LABEL, GO_LABEL,
     STAMP_LABEL, FLIP_LABEL, SCRUB_STRAIGHT_LABEL,
-    BUTTON_LABEL, BUTTON_HOLD_LABEL,
+    BUTTON_LABEL, BUTTON_HOLD_LABEL, BUTTON_DOUBLE_LABEL,
 }.issubset(set(MOTION_LABELS))
 
 
@@ -236,6 +237,7 @@ class MotionControlEngine:
         invert_strafe: bool = False,
         swap_tilt_axes: bool = False,
         button_hold_seconds: float = 0.5,
+        button_double_seconds: float = 0.35,   # release -> next press gap for a double
         # Air pointer: stays still while the button is down and briefly after, so the
         # squeeze that clicks does not drag the cursor off its target.
         pointer_click_freeze_seconds: float = 0.15,
@@ -284,6 +286,9 @@ class MotionControlEngine:
         self.gravity_units = gravity_units
         self.invert_turn = invert_turn
         self.button_hold_seconds = button_hold_seconds
+        self.button_double_seconds = button_double_seconds
+        # Set by the caller when the active profile binds button-double.
+        self.wait_for_double = False
         self.pointer_click_freeze_seconds = pointer_click_freeze_seconds
         self.pointer_invert_y = pointer_invert_y
         self.invert_fwd = invert_fwd
@@ -387,6 +392,8 @@ class MotionControlEngine:
         self._button_up_t: float | None = None
         self._button_hold_sent = False
         self._button_pending: str | None = None
+        self._button_single_t: float | None = None   # a single press waiting for a 2nd
+        self._button_second = False
         # Air-pointer rate in screen terms (+x right, +y down), bias-removed raw gyro.
         self.pointer_rate = (0.0, 0.0)
 
@@ -693,18 +700,31 @@ class MotionControlEngine:
         return result
 
     def _track_button(self, t: float, pressed: bool) -> None:
+        single_t = self._button_single_t
         if pressed:
             if self._button_down_t is None:
                 self._button_down_t = t
                 self._button_hold_sent = False
+                self._button_second = single_t is not None and t - single_t <= self.button_double_seconds
+                if single_t is not None and not self._button_second:
+                    self._button_pending = BUTTON_LABEL
+                self._button_single_t = None
             elif not self._button_hold_sent and t - self._button_down_t >= self.button_hold_seconds:
                 self._button_hold_sent = True
                 self._button_pending = BUTTON_HOLD_LABEL
         elif self._button_down_t is not None:
             if not self._button_hold_sent:
-                self._button_pending = BUTTON_LABEL
+                if self._button_second:
+                    self._button_pending = BUTTON_DOUBLE_LABEL
+                elif self.wait_for_double:
+                    self._button_single_t = t
+                else:
+                    self._button_pending = BUTTON_LABEL
             self._button_down_t = None
             self._button_up_t = t
+        elif single_t is not None and t - single_t > self.button_double_seconds:
+            self._button_single_t = None
+            self._button_pending = BUTTON_LABEL
 
     def _pointer_rate(self, t: float, gyro_corr, up, twist: float):
         """Yaw about gravity drives x in any grip. Pitch drives y when the cap is held

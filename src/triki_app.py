@@ -718,6 +718,7 @@ def display_name_for_label(control_label: str) -> str:
         "scrub-straight": "Scrub slide (use/door)",
         "button": "Button press",
         "button-hold": "Button hold",
+        "button-double": "Button double press",
         # Legacy discrete classifier gestures (kept as defensive fallbacks).
         "rotate-cw": "Twist Right",
         "rotate-ccw": "Twist Left",
@@ -2277,13 +2278,13 @@ def build_html() -> str:
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Game', desc: 'Tilt, twist, stamp' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Music', desc: 'Media keys' },
         'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Mouse', desc: 'Air pointer, button = click' },
-        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slides', desc: 'Button = next, hold = back' }
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slides', desc: 'Click = next, double click = back' }
       },
       pl: {
         'Game': { emoji: '\\uD83C\\uDFAE', name: 'Gra', desc: 'Przechył, obrót, stempel' },
         'Music': { emoji: '\\uD83C\\uDFB5', name: 'Muzyka', desc: 'Sterowanie muzyką' },
         'Mouse': { emoji: '\\uD83D\\uDDB1\\uFE0F', name: 'Myszka', desc: 'Kursor z ruchu, przycisk = klik' },
-        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slajdy', desc: 'Przycisk = dalej, przytrzymaj = wstecz' }
+        'Slides': { emoji: '\\uD83D\\uDCFD\\uFE0F', name: 'Slajdy', desc: 'Klik = dalej, dwuklik = wstecz' }
       }
     };
     function gameMetaFor(name) {
@@ -2303,6 +2304,7 @@ def build_html() -> str:
       'scrub-straight': 'SLIDE!',
       'button': 'CLICK!',
       'button-hold': 'HOLD!',
+      'button-double': 'DOUBLE!',
       // Discrete (Music)
       'rotate-cw': 'TURN RIGHT!',
       'rotate-ccw': 'TURN LEFT!',
@@ -2322,6 +2324,7 @@ def build_html() -> str:
       'scrub-straight': 'var(--lime)',
       'button': 'var(--cyan)',
       'button-hold': 'var(--violet)',
+      'button-double': 'var(--magenta)',
       // Discrete (Music)
       'rotate-cw': 'var(--magenta)',
       'rotate-ccw': 'var(--violet)',
@@ -2341,6 +2344,7 @@ def build_html() -> str:
         'stamp': 'Stempel (strzał)', 'flip': 'Do góry dnem = Shift (bieg)',
         'scrub-straight': 'Przesuw po stole (użyj/drzwi)',
         'button': 'Przycisk (krótko)', 'button-hold': 'Przycisk (przytrzymanie)',
+        'button-double': 'Przycisk (dwuklik)',
         'rotate-cw': 'Obrót w prawo', 'rotate-ccw': 'Obrót w lewo',
         'scrub-cw': 'Mieszanie w prawo', 'scrub-ccw': 'Mieszanie w lewo',
         'back-forth': 'Potrząśnięcie', 'lift': 'Stempel', 'flip-over': 'Obrót kapsla'
@@ -2351,6 +2355,7 @@ def build_html() -> str:
         'stamp': 'Stamp (fire)', 'flip': 'Flip upside down = Shift (run)',
         'scrub-straight': 'Scrub slide (use/door)',
         'button': 'Button (press)', 'button-hold': 'Button (hold)',
+        'button-double': 'Button (double press)',
         'rotate-cw': 'Twist right', 'rotate-ccw': 'Twist left',
         'scrub-cw': 'Stir right', 'scrub-ccw': 'Stir left',
         'back-forth': 'Shake', 'lift': 'Stamp', 'flip-over': 'Flip'
@@ -3370,6 +3375,8 @@ class ProfileEngineRouter:
             # the now-active engine clean so its neutral/window is never stale.
             active.reset()
             self._last_engine = engine_name
+        double = self._session.config.actions.get("button-double")
+        self.motion.wait_for_double = double is not None and double.type != "disabled"
         result = active.add_sample(elapsed_seconds, sample)
         if active is self.motion and air_mouse_for_profile(self._session.config.active_profile):
             self._session.move_air_pointer(*self.motion.pointer_rate)

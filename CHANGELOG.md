@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Read the cap's button from the motion stream and exposed it as two bindable rows on every profile: short press and hold.
+- Read the cap's button from the motion stream and exposed it as three bindable rows on every profile: press, hold and double press.
 - Turned the Mouse profile into a hand-held gyro air pointer with button clicks; its old twist-to-pointer rows are reset once.
-- Added Slides as a built-in profile: button for the next slide, hold for the previous one.
+- Added Slides as a built-in profile: press for the next slide, double press or hold for the previous one.
 
 ## 1.2.0
 

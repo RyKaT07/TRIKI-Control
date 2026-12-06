@@ -105,7 +105,7 @@ See [Building from source](#building-from-source) if you would rather run the co
 - **Game** is the tank scheme above, run by the body-frame motion engine. This is the one built and tuned for actually playing through Doom.
 - **Music** is a second built-in profile slot with the same controls as Game, but its default mappings are media controls: volume down/up, previous/next track, mute, and play/pause. Volume twists are sent as repeated media-key taps, so holding a twist behaves more like a volume knob.
 - **Mouse** is a gyro air pointer. Hold the cap on its edge like a coin, button toward you: swing it left/right and up/down to move the cursor. A short press is a left click, holding the button past half a second is a right click. The pointer freezes while the button is down so the squeeze does not drag it. Lying flat on the desk, twisting it still moves the cursor sideways.
-- **Slides** is for presenting: a short press sends Right arrow (next slide), a held press sends Left arrow (previous). Motion is ignored, so gesturing with the cap in hand changes nothing.
+- **Slides** is for presenting: a press sends Right arrow (next slide), a quick double press or a hold sends Left arrow (previous). Motion is ignored, so gesturing with the cap in hand changes nothing.
 
 Profiles can be selected, edited, exported, imported, reset one at a time, or reset as a whole set. Bindings accept single keys (`w`, `left`, `enter`, `space`, `=`), media keys (`volume-up`, `media-play-pause`), mouse buttons and directions (`mouse-left-button`, `mouse-move-up`), and short macros (`left, 100ms, enter`). Mouse movement speed is saved separately for each profile.
 

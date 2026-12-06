@@ -1046,6 +1046,21 @@ class ButtonAndAirPointerTests(unittest.TestCase):
         up, t = self._feed(engine, 3, t0=t)
         self.assertEqual((held, up), (["button-hold"], []))
 
+    def test_double_press_replaces_two_singles_only_when_waiting_for_it(self):
+        engine = MotionControlEngine()
+        engine.wait_for_double = True
+        _, t = self._feed(engine, 10)
+        a, t = self._feed(engine, 4, t0=t, button=True)
+        b, t = self._feed(engine, 5, t0=t)            # ~0.1 s gap, inside the window
+        c, t = self._feed(engine, 4, t0=t, button=True)
+        d, t = self._feed(engine, 30, t0=t)
+        self.assertEqual(a + b + c + d, ["button-double"])
+
+        a, t = self._feed(engine, 4, t0=t, button=True)
+        b, t = self._feed(engine, 10, t0=t)           # under the window: still waiting
+        c, t = self._feed(engine, 20, t0=t)           # window elapsed: the single fires
+        self.assertEqual((a + b, c), ([], ["button"]))
+
     def test_pointer_follows_yaw_and_pitch_when_held_on_edge(self):
         # On edge, back face (+z) toward the screen: up is body +x, right is +z x up = +y.
         edge = (G, 0.0, 0.0)
